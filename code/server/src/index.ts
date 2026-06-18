@@ -5,6 +5,7 @@ import { Stage } from "./entity/Stage";
 import { Opportunity } from "./entity/Opportunity";
 import { AppSetting } from "./entity/AppSetting";
 import { seedDatabase } from "./seed";
+import { buildForecastReport } from "./forecast";
 import * as express from "express";
 
 const run = async () => {
@@ -247,6 +248,12 @@ const run = async () => {
         });
 
         res.json({ totalValue, expectedValue, byStage });
+    });
+
+    app.get("/forecast", async (req, res) => {
+        const opportunities = await AppDataSource.manager.getRepository(Opportunity).find();
+        const openOpportunities = opportunities.filter(opp => opp.stage.status === "pending");
+        res.json(buildForecastReport(openOpportunities));
     });
 
     app.listen(3000, () => {

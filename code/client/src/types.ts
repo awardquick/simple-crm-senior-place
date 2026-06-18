@@ -51,3 +51,15 @@ export interface PipelineReport {
         expectedValue: number;
     }[];
 }
+
+export interface ForecastBucket {
+    key: string;
+    label: string;
+    count: number;
+    expectedValue: number;
+}
+
+export interface ForecastReport {
+    buckets: ForecastBucket[];
+    totals: { count: number; expectedValue: number };
+}
