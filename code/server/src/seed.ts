@@ -12,6 +12,34 @@ const dealNames = ["Enterprise Deal", "Mid-Market Contract", "SMB Package", "Con
 const industries = ["Healthcare", "Finance", "Retail", "Manufacturing", "Tech"];
 const regionValues = ["NA", "EMEA", "APAC", "na", "North America", ""];
 
+function toIsoDate(date: Date): string {
+    return date.toISOString().slice(0, 10);
+}
+
+function randomCloseDate(): string | null {
+    const roll = Math.random();
+    if (roll < 0.12) return null;
+
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+
+    if (roll < 0.25) {
+        const daysAgo = Math.floor(Math.random() * 90) + 1;
+        const past = new Date(today);
+        past.setDate(past.getDate() - daysAgo);
+        return toIsoDate(past);
+    }
+    if (roll < 0.75) {
+        const monthOffset = Math.floor(Math.random() * 6);
+        const day = Math.floor(Math.random() * 28) + 1;
+        return toIsoDate(new Date(year, month + monthOffset, day));
+    }
+    const monthOffset = Math.floor(Math.random() * 6) + 7;
+    const day = Math.floor(Math.random() * 28) + 1;
+    return toIsoDate(new Date(year, month + monthOffset, day));
+}
+
 export async function seedDatabase({ clearFirst = false }: { clearFirst?: boolean } = {}) {
     const connection = AppDataSource;
 
@@ -88,6 +116,7 @@ export async function seedDatabase({ clearFirst = false }: { clearFirst?: boolea
             opp.stage = stages[Math.floor(Math.random() * stages.length)];
             opp.value = Math.floor(Math.random() * 95000) + 5000;
             opp.name = dealNames[Math.floor(Math.random() * dealNames.length)];
+            opp.closeDate = randomCloseDate();
             const region = regionValues[Math.floor(Math.random() * regionValues.length)];
             const rawHeadcount = Math.floor(Math.random() * 500) + 10;
             opp.customFields = {
