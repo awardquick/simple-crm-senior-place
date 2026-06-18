@@ -253,7 +253,21 @@ const run = async () => {
     app.get("/forecast", async (req, res) => {
         const opportunities = await AppDataSource.manager.getRepository(Opportunity).find();
         const openOpportunities = opportunities.filter(opp => opp.stage.status === "pending");
-        res.json(buildForecastReport(openOpportunities));
+
+        let groupBy: string | undefined;
+        if (req.query.groupBy) {
+            const fieldName = String(req.query.groupBy);
+            const field = await AppDataSource.manager
+                .getRepository(CustomField)
+                .findOne({ where: { name: fieldName, entity: "opportunity" } });
+            if (!field) {
+                res.status(400).json({ error: `Unknown opportunity field: ${fieldName}` });
+                return;
+            }
+            groupBy = fieldName;
+        }
+
+        res.json(buildForecastReport(openOpportunities, { groupBy }));
     });
 
     app.listen(3000, () => {

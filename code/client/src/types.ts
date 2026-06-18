@@ -52,11 +52,18 @@ export interface PipelineReport {
     }[];
 }
 
+export interface ForecastGroup {
+    value: string;
+    count: number;
+    expectedValue: number;
+}
+
 export interface ForecastBucket {
     key: string;
     label: string;
     count: number;
     expectedValue: number;
+    groups?: ForecastGroup[];
 }
 
 export interface ForecastReport {
