@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
 import { Lead, CustomField, Opportunity } from "./types";
+import { OpportunityForm } from "./opportunity-form";
 import axios from "axios";
 
 export const LeadRow: React.FC<{ lead: Lead; onUpdate: () => void }> = ({ lead, onUpdate }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [showOpps, setShowOpps] = useState(false);
+    const [showAddOpp, setShowAddOpp] = useState(false);
+    const [editingOppId, setEditingOppId] = useState<number | null>(null);
     const [firstName, setFirstName] = useState(lead.firstName);
     const [lastName, setLastName] = useState(lead.lastName);
     const [age, setAge] = useState(`${lead.age}`);
@@ -12,6 +15,7 @@ export const LeadRow: React.FC<{ lead: Lead; onUpdate: () => void }> = ({ lead, 
     const [customFields, setCustomFields] = useState<CustomField[]>([]);
     const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>(lead.customFields || {});
     const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+    const [oppCustomFields, setOppCustomFields] = useState<CustomField[]>([]);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -25,12 +29,18 @@ export const LeadRow: React.FC<{ lead: Lead; onUpdate: () => void }> = ({ lead, 
     useEffect(() => {
         if (showOpps) {
             fetchOpportunities();
+            fetchOppCustomFields();
         }
     }, [showOpps]);
 
     const fetchCustomFields = async () => {
         const result = await axios.get("/api/custom-fields");
         setCustomFields(result.data);
+    };
+
+    const fetchOppCustomFields = async () => {
+        const result = await axios.get("/api/custom-fields");
+        setOppCustomFields(result.data.filter((f: CustomField) => f.entity === "opportunity"));
     };
 
     const fetchOpportunities = async () => {
@@ -62,6 +72,12 @@ export const LeadRow: React.FC<{ lead: Lead; onUpdate: () => void }> = ({ lead, 
 
     const deleteOpportunity = async (oppId: number) => {
         await axios.delete(`/api/opportunities/${oppId}`);
+        fetchOpportunities();
+    };
+
+    const handleOppSaved = () => {
+        setShowAddOpp(false);
+        setEditingOppId(null);
         fetchOpportunities();
     };
 
@@ -145,29 +161,83 @@ export const LeadRow: React.FC<{ lead: Lead; onUpdate: () => void }> = ({ lead, 
                 <tr>
                     <td colSpan={5} className="p-4 bg-gray-50">
                         <div className="space-y-4">
-                            <h3 className="font-bold">Opportunities</h3>
-                            {opportunities.length === 0 ? (
+                            <div className="flex justify-between items-center">
+                                <h3 className="font-bold">Opportunities</h3>
+                                {!showAddOpp && editingOppId === null && (
+                                    <button
+                                        onClick={() => setShowAddOpp(true)}
+                                        className="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 text-sm"
+                                    >
+                                        Add Opportunity
+                                    </button>
+                                )}
+                            </div>
+
+                            {showAddOpp && (
+                                <OpportunityForm leadId={lead.id} onSuccess={handleOppSaved} onCancel={() => setShowAddOpp(false)} />
+                            )}
+
+                            {opportunities.length === 0 && !showAddOpp ? (
                                 <p className="text-gray-500">No opportunities</p>
                             ) : (
                                 <div className="space-y-2">
-                                    {opportunities.map(opp => (
-                                        <div key={opp.id} className="flex justify-between items-center p-2 bg-white border rounded">
-                                            <div>
-                                                <span className="font-medium">{opp.name || "Unnamed"}</span>
-                                                <span className="text-sm text-gray-600 ml-2">{opp.stage.name}</span>
-                                                <span className="text-sm text-gray-600 ml-2">{formatCurrency(opp.value)}</span>
-                                                <span className="text-sm text-gray-500 ml-2">
-                                                    Expected: {formatCurrency(opp.value * opp.stage.conversionLikelihood)}
-                                                </span>
+                                    {opportunities.map(opp =>
+                                        editingOppId === opp.id ? (
+                                            <OpportunityForm
+                                                key={opp.id}
+                                                leadId={lead.id}
+                                                opportunity={opp}
+                                                onSuccess={handleOppSaved}
+                                                onCancel={() => setEditingOppId(null)}
+                                            />
+                                        ) : (
+                                            <div key={opp.id} className="flex justify-between items-start p-2 bg-white border rounded">
+                                                <div className="space-y-1">
+                                                    <div>
+                                                        <span className="font-medium">{opp.name || "Unnamed"}</span>
+                                                        <span className="text-sm text-gray-600 ml-2">{opp.stage.name}</span>
+                                                        <span className="text-sm text-gray-600 ml-2">{formatCurrency(opp.value)}</span>
+                                                        <span className="text-sm text-gray-500 ml-2">
+                                                            Expected: {formatCurrency(opp.expectedValue ?? 0)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="text-sm text-gray-500">
+                                                        {opp.closeDate ? (
+                                                            <span>Close: {opp.closeDate}</span>
+                                                        ) : (
+                                                            <span className="italic">No close date</span>
+                                                        )}
+                                                        {oppCustomFields.map(field => {
+                                                            const val = opp.customFields?.[field.name];
+                                                            if (val === undefined || val === null || val === "") return null;
+                                                            return (
+                                                                <span key={field.id} className="ml-3">
+                                                                    {field.label}: {String(val)}
+                                                                </span>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                                <div className="flex gap-2 shrink-0 ml-4">
+                                                    <button
+                                                        onClick={() => {
+                                                            setShowAddOpp(false);
+                                                            setEditingOppId(opp.id);
+                                                        }}
+                                                        className="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300 text-sm"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        onClick={() => deleteOpportunity(opp.id)}
+                                                        className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-sm"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <button
-                                                onClick={() => deleteOpportunity(opp.id)}
-                                                className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-sm"
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    ))}
+                                        )
+                                    )}
                                 </div>
                             )}
                         </div>
