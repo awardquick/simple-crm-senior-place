@@ -9,6 +9,8 @@
         "start": "ts-node --transpile-only src/index.ts",
         "build": "tsc -p .",
         "typecheck": "tsc -p . --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest",
         "typeorm": "typeorm-ts-node-commonjs",
         "seed": "ts-node --transpile-only src/seed.ts"
     },
@@ -21,8 +23,13 @@
     "devDependencies": {
         "@types/express": "^5.0.0",
         "@types/node": "^22.10.0",
+        "@types/supertest": "^6.0.2",
+        "@swc/core": "^1.10.0",
         "nodemon": "^3.1.7",
+        "supertest": "^7.0.0",
         "ts-node": "^10.9.2",
-        "typescript": "^5.7.0"
+        "typescript": "^5.7.0",
+        "unplugin-swc": "^1.5.1",
+        "vitest": "^3.0.5"
     }
 }

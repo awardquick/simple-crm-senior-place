@@ -1,4 +1,5 @@
 import { AppDataSource } from "./data-source";
+import { DataSource } from "typeorm";
 import { Lead } from "./entity/Lead";
 import { CustomField } from "./entity/CustomField";
 import { Stage } from "./entity/Stage";
@@ -40,8 +41,11 @@ function randomCloseDate(): string | null {
     return toIsoDate(new Date(year, month + monthOffset, day));
 }
 
-export async function seedDatabase({ clearFirst = false }: { clearFirst?: boolean } = {}) {
-    const connection = AppDataSource;
+export async function seedDatabase({
+    clearFirst = false,
+    dataSource = AppDataSource,
+}: { clearFirst?: boolean; dataSource?: DataSource } = {}) {
+    const connection = dataSource;
 
     if (clearFirst) {
         await connection.manager.getRepository(Opportunity).createQueryBuilder().delete().execute();
